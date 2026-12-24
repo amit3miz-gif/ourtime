@@ -1,10 +1,18 @@
 import { useEffect, useState } from "react";
 
 import { NO_SERVER } from "../messages";
-import { addDays, formatWeek, today, weekStartOf } from "./dates";
+import Modal from "../Modal";
+import { addDays, formatFullDate, formatWeek, today, weekStartOf } from "./dates";
+import ItemDetails from "./ItemDetails";
+import ScheduleCard from "./ScheduleCard";
 import ScheduleForm from "./ScheduleForm";
 import type { ScheduleFields, ScheduleOccurrence } from "./types";
 import WeekBoard from "./WeekBoard";
+
+type Popup =
+  | { kind: "item"; id: string; date: string }
+  | { kind: "day"; date: string }
+  | { kind: "form"; editing: ScheduleOccurrence | null; defaultDate: string };
 
 const ITEM_GONE = "הפריט כבר לא קיים. אפשר לרענן את הדף.";
 
@@ -20,10 +28,9 @@ export default function SchedulePage() {
   const [weekStart, setWeekStart] = useState(() => weekStartOf(today()));
   const [items, setItems] = useState<ScheduleOccurrence[]>([]);
   const [error, setError] = useState("");
-  const [editing, setEditing] = useState<ScheduleOccurrence | null>(null);
-  // Changing these numbers reloads the week, or starts the form over.
+  const [popup, setPopup] = useState<Popup | null>(null);
+  // Changing this number loads the week again.
   const [reloadCount, setReloadCount] = useState(0);
-  const [formKey, setFormKey] = useState(0);
 
   useEffect(() => {
     // Ignores a slow answer for a week that is no longer shown.
@@ -49,12 +56,16 @@ export default function SchedulePage() {
     setWeekStart(start);
   }
 
-  function openForm(item: ScheduleOccurrence | null) {
-    setEditing(item);
-    setFormKey((key) => key + 1);
+  // Opens a popup, or closes the open one with null.
+  function show(next: Popup | null) {
+    setError("");
+    setPopup(next);
   }
 
-  async function save(fields: ScheduleFields): Promise<string | null> {
+  const openItem = (item: ScheduleOccurrence) => show({ kind: "item", id: item.id, date: item.date });
+  const openNewForm = (defaultDate: string) => show({ kind: "form", editing: null, defaultDate });
+
+  async function save(editing: ScheduleOccurrence | null, fields: ScheduleFields): Promise<string | null> {
     if (editing && editing.repeat !== "none") {
       if (!window.confirm("זה פריט חוזר. השינוי יחול על כל הסדרה. לשמור?")) return null;
     }
@@ -68,8 +79,7 @@ export default function SchedulePage() {
     } catch {
       return NO_SERVER;
     }
-    openForm(null);
-    setError("");
+    show(null);
     // A change to a series affects several days, so the week is loaded again.
     setReloadCount((count) => count + 1);
     // Moves to the week of the saved item if it does not appear in this one.
@@ -110,7 +120,7 @@ export default function SchedulePage() {
         setError("המחיקה נכשלה. כדאי לנסות שוב.");
         return;
       }
-      if (editing?.id === item.id) openForm(null);
+      show(null);
       setReloadCount((count) => count + 1);
     } catch {
       setError(NO_SERVER);
@@ -118,6 +128,11 @@ export default function SchedulePage() {
   }
 
   const thisWeek = weekStartOf(today());
+  // Taken from the loaded items, so a change of "done" shows in the open popup too.
+  const openedItem =
+    popup?.kind === "item" && items.find((item) => item.id === popup.id && item.date === popup.date);
+  const dayItems = popup?.kind === "day" ? items.filter((item) => item.date === popup.date) : [];
+  const errorMessage = error && <p className="error">{error}</p>;
 
   return (
     <>
@@ -145,18 +160,59 @@ export default function SchedulePage() {
             השבוע
           </button>
         )}
+        <button
+          type="button"
+          className="add"
+          onClick={() => openNewForm(weekStart === thisWeek ? today() : weekStart)}
+        >
+          + הוספה
+        </button>
       </div>
-      {error && <p className="error">{error}</p>}
+      {!popup && errorMessage}
 
       <WeekBoard
         weekStart={weekStart}
         items={items}
         onToggleDone={toggleDone}
-        onEdit={openForm}
-        onDelete={deleteItem}
+        onOpenItem={openItem}
+        onOpenDay={(date) => show({ kind: "day", date })}
       />
 
-      <ScheduleForm key={formKey} editing={editing} onSave={save} onCancel={() => openForm(null)} />
+      {openedItem && (
+        <Modal title={openedItem.title} onClose={() => show(null)}>
+          {errorMessage}
+          <ItemDetails
+            item={openedItem}
+            onToggleDone={() => toggleDone(openedItem)}
+            onEdit={() => show({ kind: "form", editing: openedItem, defaultDate: openedItem.startDate })}
+            onDelete={() => deleteItem(openedItem)}
+          />
+        </Modal>
+      )}
+      {popup?.kind === "day" && (
+        <Modal title={formatFullDate(popup.date)} onClose={() => show(null)}>
+          {errorMessage}
+          {dayItems.length === 0 && <p className="note">אין פריטים ביום הזה.</p>}
+          <ul className="cards">
+            {dayItems.map((item) => (
+              <ScheduleCard key={item.id} item={item} onToggleDone={toggleDone} onOpenItem={openItem} />
+            ))}
+          </ul>
+          <button type="button" onClick={() => openNewForm(popup.date)}>
+            + הוספה ליום הזה
+          </button>
+        </Modal>
+      )}
+      {popup?.kind === "form" && (
+        <Modal title={popup.editing ? "עריכת פריט" : "פריט חדש"} onClose={() => show(null)}>
+          <ScheduleForm
+            editing={popup.editing}
+            defaultDate={popup.defaultDate}
+            onSave={(fields) => save(popup.editing, fields)}
+            onCancel={() => show(null)}
+          />
+        </Modal>
+      )}
     </>
   );
 }

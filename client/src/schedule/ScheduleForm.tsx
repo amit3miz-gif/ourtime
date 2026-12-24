@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
 
-import { today } from "./dates";
 import {
   ASSIGNEE_LABELS,
   REPEAT_LABELS,
@@ -12,13 +11,15 @@ import {
 type Props = {
   // The item being edited, or null when the form adds a new one.
   editing: ScheduleOccurrence | null;
+  // The date a new item starts with.
+  defaultDate: string;
   // Resolves to an error message, or null when there is nothing to show.
   onSave: (fields: ScheduleFields) => Promise<string | null>;
   onCancel: () => void;
 };
 
-function initialFields(editing: ScheduleOccurrence | null): ScheduleFields {
-  if (!editing) return { title: "", date: today(), type: "event", assignee: "both", repeat: "none" };
+function initialFields(editing: ScheduleOccurrence | null, defaultDate: string): ScheduleFields {
+  if (!editing) return { title: "", date: defaultDate, type: "event", assignee: "both", repeat: "none" };
   const { title, startDate, time, type, assignee, repeat } = editing;
   // The first day of the series, not the clicked day, so that saving does not move the series.
   return { title, date: startDate, time, type, assignee, repeat };
@@ -32,9 +33,8 @@ function options(labels: Record<string, string>) {
   ));
 }
 
-// The fields are read from "editing" only once; the page changes the key to start over.
-export default function ScheduleForm({ editing, onSave, onCancel }: Props) {
-  const [fields, setFields] = useState(() => initialFields(editing));
+export default function ScheduleForm({ editing, defaultDate, onSave, onCancel }: Props) {
+  const [fields, setFields] = useState(() => initialFields(editing, defaultDate));
   const [error, setError] = useState("");
 
   const change = (part: Partial<ScheduleFields>) => setFields((current) => ({ ...current, ...part }));
@@ -47,19 +47,12 @@ export default function ScheduleForm({ editing, onSave, onCancel }: Props) {
 
   return (
     <form className="schedule-form" onSubmit={submit}>
-      <h2>{editing ? "עריכת פריט" : "פריט חדש"}</h2>
       {editing && editing.repeat !== "none" && (
         <p className="note">זה פריט חוזר: השינוי יחול על כל הסדרה, והתאריך הוא היום הראשון שלה.</p>
       )}
       <label>
         כותרת
-        {/* The form is below the board, so focusing it also scrolls it into view. */}
-        <input
-          required
-          autoFocus={editing !== null}
-          value={fields.title}
-          onChange={(e) => change({ title: e.target.value })}
-        />
+        <input required value={fields.title} onChange={(e) => change({ title: e.target.value })} />
       </label>
       <div className="fields">
         <label>
@@ -104,11 +97,9 @@ export default function ScheduleForm({ editing, onSave, onCancel }: Props) {
       </div>
       <div className="actions">
         <button type="submit">{editing ? "שמירה" : "הוספה ללו״ז"}</button>
-        {editing && (
-          <button type="button" className="secondary" onClick={onCancel}>
-            ביטול
-          </button>
-        )}
+        <button type="button" className="secondary" onClick={onCancel}>
+          ביטול
+        </button>
       </div>
       {error && <p className="error">{error}</p>}
     </form>

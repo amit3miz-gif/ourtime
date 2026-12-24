@@ -27,7 +27,7 @@ export default function App() {
       </nav>
       <h1>{active.title}</h1>
 
-      {/* Both pages stay mounted, so a half-filled form survives a tab change. */}
+      {/* Both pages stay mounted, so a tab change keeps the week that is shown. */}
       {TABS.map(({ id, Page }) => (
         <div key={id} hidden={id !== active.id}>
           <Page />
