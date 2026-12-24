@@ -13,6 +13,7 @@ import {
   type NewScheduleItem,
   type ScheduleStore,
 } from "./schedule.js";
+import { validateItemChange, validateNewItem, type ItemChange, type ShoppingStore } from "./shopping.js";
 
 // Keeps only the known fields of a validated body and trims the text.
 function toNewRecipe({ name, ingredients, prepTimeMinutes }: NewRecipe): NewRecipe {
@@ -27,10 +28,10 @@ function toNewScheduleItem({ title, date, time, type, assignee, repeat }: NewSch
   return { title: title.trim(), date, time, type, assignee, repeat };
 }
 
-type Stores = { recipes: RecipeStore; schedule: ScheduleStore };
+type Stores = { recipes: RecipeStore; schedule: ScheduleStore; shopping: ShoppingStore };
 
 // The stores are passed in, so each test can start with fresh, empty ones.
-export function createApp({ recipes, schedule }: Stores) {
+export function createApp({ recipes, schedule, shopping }: Stores) {
   const app = express();
 
   app.use(cors());
@@ -70,6 +71,8 @@ export function createApp({ recipes, schedule }: Stores) {
       res.status(404).json({ error: "recipe not found" });
       return;
     }
+    // Nobody could uncheck a deleted recipe, so it leaves the shopping list too.
+    await shopping.removeRecipe(req.params.id);
     res.status(204).end();
   });
 
@@ -144,6 +147,71 @@ export function createApp({ recipes, schedule }: Stores) {
       return;
     }
     res.status(204).end();
+  });
+
+  app.get("/api/shopping", async (_req, res) => {
+    res.json(await shopping.get());
+  });
+
+  // Checks a recipe for this week and adds its ingredients to the list.
+  app.put("/api/shopping/recipes/:recipeId", async (req, res) => {
+    const recipe = await recipes.get(req.params.recipeId);
+    if (!recipe) {
+      res.status(404).json({ error: "recipe not found" });
+      return;
+    }
+    res.json(await shopping.addRecipe(recipe.id, recipe.ingredients));
+  });
+
+  // Unchecks a recipe and removes its items. Fine to repeat, so there is no 404 here.
+  app.delete("/api/shopping/recipes/:recipeId", async (req, res) => {
+    res.json(await shopping.removeRecipe(req.params.recipeId));
+  });
+
+  app.post("/api/shopping/items", async (req, res) => {
+    const error = validateNewItem(req.body);
+    if (error) {
+      res.status(400).json({ error });
+      return;
+    }
+    const { text } = req.body as { text: string };
+    res.status(201).json(await shopping.addItem(text.trim()));
+  });
+
+  // PATCH and not PUT: marking an item as bought must not undo a text edit from another phone.
+  app.patch("/api/shopping/items/:id", async (req, res) => {
+    const error = validateItemChange(req.body);
+    if (error) {
+      res.status(400).json({ error });
+      return;
+    }
+    const { text, bought } = req.body as ItemChange;
+    const change: ItemChange = {};
+    if (text !== undefined) change.text = text.trim();
+    if (bought !== undefined) change.bought = bought;
+    const item = await shopping.updateItem(req.params.id, change);
+    if (!item) {
+      res.status(404).json({ error: "shopping item not found" });
+      return;
+    }
+    res.json(item);
+  });
+
+  app.delete("/api/shopping/items/:id", async (req, res) => {
+    const removed = await shopping.removeItem(req.params.id);
+    if (!removed) {
+      res.status(404).json({ error: "shopping item not found" });
+      return;
+    }
+    res.status(204).end();
+  });
+
+  app.delete("/api/shopping/bought", async (_req, res) => {
+    res.json(await shopping.removeBought());
+  });
+
+  app.delete("/api/shopping", async (_req, res) => {
+    res.json(await shopping.clear());
   });
 
   return app;

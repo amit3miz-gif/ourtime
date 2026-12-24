@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 import { createApp } from "./app.js";
 import { createMongoScheduleStore } from "./mongoScheduleStore.js";
+import { createMongoShoppingStore } from "./mongoShoppingStore.js";
 import { createMongoRecipeStore } from "./mongoStore.js";
 
 const port = Number(process.env.PORT ?? 3001);
@@ -19,6 +20,12 @@ try {
   process.exit(1);
 }
 
-createApp({ recipes: createMongoRecipeStore(), schedule: createMongoScheduleStore() }).listen(port, () => {
+const app = createApp({
+  recipes: createMongoRecipeStore(),
+  schedule: createMongoScheduleStore(),
+  shopping: createMongoShoppingStore(),
+});
+
+app.listen(port, () => {
   console.log(`Server is running on http://localhost:${port}`);
 });

@@ -4,8 +4,14 @@ import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { createMemoryRecipeStore } from "../src/recipes.js";
 import { createMemoryScheduleStore } from "../src/schedule.js";
+import { createMemoryShoppingStore } from "../src/shopping.js";
 
-const newApp = () => createApp({ recipes: createMemoryRecipeStore(), schedule: createMemoryScheduleStore() });
+const newApp = () =>
+  createApp({
+    recipes: createMemoryRecipeStore(),
+    schedule: createMemoryScheduleStore(),
+    shopping: createMemoryShoppingStore(),
+  });
 
 describe("recipes API", () => {
   it("starts with no recipes", async () => {

@@ -2,10 +2,12 @@ import { useState } from "react";
 
 import RecipesPage from "./RecipesPage";
 import SchedulePage from "./schedule/SchedulePage";
+import ShoppingPage from "./shopping/ShoppingPage";
 
 const TABS = [
   { id: "schedule", label: "לו״ז", title: "הלו״ז שלנו", Page: SchedulePage },
   { id: "recipes", label: "מתכונים", title: "המתכונים שלנו", Page: RecipesPage },
+  { id: "shopping", label: "קניות", title: "הקניות שלנו", Page: ShoppingPage },
 ] as const;
 
 export default function App() {
@@ -27,10 +29,11 @@ export default function App() {
       </nav>
       <h1>{active.title}</h1>
 
-      {/* Both pages stay mounted, so a tab change keeps the week that is shown. */}
+      {/* Pages stay mounted, so a tab change keeps the week that is shown. Shopping is the
+          exception: it loads again on every visit, to show new recipes and items. */}
       {TABS.map(({ id, Page }) => (
         <div key={id} hidden={id !== active.id}>
-          <Page />
+          {(id !== "shopping" || id === active.id) && <Page />}
         </div>
       ))}
     </main>

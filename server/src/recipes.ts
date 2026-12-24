@@ -10,6 +10,8 @@ export type NewRecipe = Omit<Recipe, "id">;
 // The methods are async so that a database can implement the same interface.
 export interface RecipeStore {
   list(): Promise<Recipe[]>;
+  // Resolves to null when there is no recipe with this id.
+  get(id: string): Promise<Recipe | null>;
   add(input: NewRecipe): Promise<Recipe>;
   // Replaces the whole recipe. Resolves to null when there is no recipe with this id.
   update(id: string, input: NewRecipe): Promise<Recipe | null>;
@@ -25,6 +27,9 @@ export function createMemoryRecipeStore(): RecipeStore {
   return {
     async list() {
       return [...recipes];
+    },
+    async get(id) {
+      return recipes.find((recipe) => recipe.id === id) ?? null;
     },
     async add(input) {
       const recipe = { id: String(nextId++), ...input };
