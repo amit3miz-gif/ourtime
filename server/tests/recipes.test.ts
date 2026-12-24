@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 
 import { createApp } from "../src/app.js";
 import { createMemoryRecipeStore } from "../src/recipes.js";
+import { createMemoryScheduleStore } from "../src/schedule.js";
 
-const newApp = () => createApp(createMemoryRecipeStore());
+const newApp = () => createApp({ recipes: createMemoryRecipeStore(), schedule: createMemoryScheduleStore() });
 
 describe("recipes API", () => {
   it("starts with no recipes", async () => {
