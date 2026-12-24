@@ -5,9 +5,30 @@ body {
   color: #222;
 }
 main {
-  max-width: 640px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 24px 16px;
+}
+.recipes-page,
+.schedule-form {
+  max-width: 640px;
+  margin: 0 auto;
+}
+.tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid #ddd6cc;
+}
+.tabs button {
+  background: transparent;
+  color: #222;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+}
+.tabs button[aria-current="page"] {
+  color: #2f6f4f;
+  border-bottom-color: #2f6f4f;
+  font-weight: 600;
 }
 form {
   display: flex;
@@ -16,6 +37,7 @@ form {
   margin-bottom: 24px;
 }
 input,
+select,
 textarea,
 button {
   font: inherit;
@@ -64,4 +86,124 @@ form .actions button[type="submit"] {
 .recipes h2 {
   margin: 0 0 4px;
   font-size: 1.1rem;
+}
+
+.week-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.week-nav h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 32px;
+}
+.day {
+  background: #efebe5;
+  border-radius: 12px;
+  padding: 8px;
+  min-height: 160px;
+}
+.day.today {
+  outline: 2px solid #2f6f4f;
+}
+.day h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+.day h3 span {
+  font-weight: 400;
+}
+.day ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.card {
+  background: white;
+  border-radius: 8px;
+  border-inline-start: 4px solid var(--assignee);
+  padding: 8px;
+  font-size: 0.9rem;
+}
+.card.me {
+  --assignee: #1f5fa8;
+}
+.card.partner {
+  --assignee: #a84a00;
+}
+.card.both {
+  --assignee: #7a3e9d;
+}
+.card-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.card-title input {
+  margin: 3px 0 0;
+  flex-shrink: 0;
+}
+.card.done .card-title {
+  text-decoration: line-through;
+  color: #666;
+}
+.card-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+.assignee {
+  background: var(--assignee);
+  color: white;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 0.8rem;
+}
+.card .actions {
+  gap: 4px;
+}
+.card .actions button {
+  padding: 4px 8px;
+  font-size: 0.8rem;
+}
+.schedule-form h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.schedule-form label {
+  display: grid;
+  gap: 4px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.note {
+  margin: 0;
+  color: #555;
+}
+/* Seven columns are not readable on a narrow screen, so the days are stacked. */
+@media (max-width: 900px) {
+  .board {
+    grid-template-columns: 1fr;
+  }
+  .day {
+    min-height: 0;
+  }
 }
