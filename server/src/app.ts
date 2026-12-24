@@ -33,14 +33,13 @@ export function createApp(store: RecipeStore) {
     res.status(201).json(recipe);
   });
 
-  // An id that is not a number becomes NaN, which matches no recipe, so it is a 404 too.
   app.put("/api/recipes/:id", async (req, res) => {
     const error = validateRecipe(req.body);
     if (error) {
       res.status(400).json({ error });
       return;
     }
-    const recipe = await store.update(Number(req.params.id), toNewRecipe(req.body));
+    const recipe = await store.update(req.params.id, toNewRecipe(req.body));
     if (!recipe) {
       res.status(404).json({ error: "recipe not found" });
       return;
@@ -49,7 +48,7 @@ export function createApp(store: RecipeStore) {
   });
 
   app.delete("/api/recipes/:id", async (req, res) => {
-    const removed = await store.remove(Number(req.params.id));
+    const removed = await store.remove(req.params.id);
     if (!removed) {
       res.status(404).json({ error: "recipe not found" });
       return;

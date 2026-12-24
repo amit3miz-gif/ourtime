@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 type Recipe = {
-  id: number;
+  id: string;
   name: string;
   ingredients: string[];
   prepTimeMinutes?: number;

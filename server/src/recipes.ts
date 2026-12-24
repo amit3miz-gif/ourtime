@@ -1,6 +1,5 @@
-// Recipes are kept in memory for now. Session 2 moves them to a database.
 export type Recipe = {
-  id: number;
+  id: string;
   name: string;
   ingredients: string[];
   prepTimeMinutes?: number;
@@ -13,11 +12,12 @@ export interface RecipeStore {
   list(): Promise<Recipe[]>;
   add(input: NewRecipe): Promise<Recipe>;
   // Replaces the whole recipe. Resolves to null when there is no recipe with this id.
-  update(id: number, input: NewRecipe): Promise<Recipe | null>;
+  update(id: string, input: NewRecipe): Promise<Recipe | null>;
   // Resolves to false when there is no recipe with this id.
-  remove(id: number): Promise<boolean>;
+  remove(id: string): Promise<boolean>;
 }
 
+// Used by the tests: nothing is saved after the process stops.
 export function createMemoryRecipeStore(): RecipeStore {
   const recipes: Recipe[] = [];
   let nextId = 1;
@@ -27,7 +27,7 @@ export function createMemoryRecipeStore(): RecipeStore {
       return [...recipes];
     },
     async add(input) {
-      const recipe = { id: nextId++, ...input };
+      const recipe = { id: String(nextId++), ...input };
       recipes.push(recipe);
       return recipe;
     },

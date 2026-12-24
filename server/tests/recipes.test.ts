@@ -19,7 +19,7 @@ describe("recipes API", () => {
       .post("/api/recipes")
       .send({ name: "שקשוקה", ingredients: ["4 ביצים", "6 עגבניות"] });
     expect(created.status).toBe(201);
-    expect(created.body.id).toBe(1);
+    expect(created.body.id).toBe("1");
 
     const list = await request(app).get("/api/recipes");
     expect(list.body).toHaveLength(1);
@@ -72,10 +72,10 @@ describe("recipes API", () => {
       .send({ name: " חביתה ", ingredients: ["2 ביצים"] });
     expect(updated.status).toBe(200);
     // The prep time was not sent, so it is gone.
-    expect(updated.body).toEqual({ id: 1, name: "חביתה", ingredients: ["2 ביצים"] });
+    expect(updated.body).toEqual({ id: "1", name: "חביתה", ingredients: ["2 ביצים"] });
 
     const list = await request(app).get("/api/recipes");
-    expect(list.body).toEqual([updated.body, { id: 2, name: "סלט", ingredients: ["מלפפון"] }]);
+    expect(list.body).toEqual([updated.body, { id: "2", name: "סלט", ingredients: ["מלפפון"] }]);
   });
 
   it("refuses an invalid update and keeps the recipe as it was", async () => {
@@ -103,7 +103,7 @@ describe("recipes API", () => {
     expect(res.status).toBe(204);
 
     const list = await request(app).get("/api/recipes");
-    expect(list.body).toEqual([{ id: 2, name: "סלט", ingredients: ["מלפפון"] }]);
+    expect(list.body).toEqual([{ id: "2", name: "סלט", ingredients: ["מלפפון"] }]);
   });
 
   it.each(["99", "abc"])("returns 404 for a missing recipe (id %s)", async (id) => {
