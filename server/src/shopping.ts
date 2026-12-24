@@ -21,8 +21,10 @@ export interface ShoppingStore {
   addItem(text: string): Promise<ShoppingItem>;
   // Changes only the given fields. Resolves to null when there is no item with this id.
   updateItem(id: string, change: ItemChange): Promise<ShoppingItem | null>;
-  // Resolves to false when there is no item with this id.
-  removeItem(id: string): Promise<boolean>;
+  // For a merged row, all its items at once. Ids that no longer exist are skipped.
+  // Both resolve to false when none of the items exist.
+  setBought(ids: string[], bought: boolean): Promise<boolean>;
+  removeItems(ids: string[]): Promise<boolean>;
   removeBought(): Promise<ShoppingList>;
   // Removes all the items and unchecks all the recipes.
   clear(): Promise<ShoppingList>;
@@ -71,8 +73,16 @@ export function createMemoryShoppingStore(): ShoppingStore {
       list = { ...list, items: list.items.map((item) => (item.id === id ? updated : item)) };
       return updated;
     },
-    async removeItem(id) {
-      const items = list.items.filter((item) => item.id !== id);
+    async setBought(ids, bought) {
+      const found = list.items.some((item) => ids.includes(item.id));
+      list = {
+        ...list,
+        items: list.items.map((item) => (ids.includes(item.id) ? { ...item, bought } : item)),
+      };
+      return found;
+    },
+    async removeItems(ids) {
+      const items = list.items.filter((item) => !ids.includes(item.id));
       const removed = items.length < list.items.length;
       list = { ...list, items };
       return removed;
@@ -103,4 +113,17 @@ export function validateItemChange(body: unknown): string | null {
   if (text !== undefined && !isText(text)) return "text must be a non-empty string";
   if (bought !== undefined && typeof bought !== "boolean") return "bought must be true or false";
   return null;
+}
+
+export function validateIds(body: unknown): string | null {
+  if (typeof body !== "object" || body === null) return "Body must be a JSON object";
+  const { ids } = body as Record<string, unknown>;
+  const valid = Array.isArray(ids) && ids.length > 0 && ids.every((id) => typeof id === "string");
+  return valid ? null : "ids must be a non-empty list of strings";
+}
+
+export function validateBoughtChange(body: unknown): string | null {
+  const error = validateIds(body);
+  if (error) return error;
+  return typeof (body as Record<string, unknown>).bought === "boolean" ? null : "bought must be true or false";
 }

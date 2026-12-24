@@ -1,27 +1,27 @@
-import type { ShoppingItem } from "./types";
+import type { ShoppingRow } from "./types";
 
 type Props = {
-  item: ShoppingItem;
-  recipeName?: string;
+  row: ShoppingRow;
+  recipeNames: string[];
   onToggleBought: () => void;
   onEdit: () => void;
   onDelete: () => void;
 };
 
-export default function ShoppingItemRow({ item, recipeName, onToggleBought, onEdit, onDelete }: Props) {
+export default function ShoppingItemRow({ row, recipeNames, onToggleBought, onEdit, onDelete }: Props) {
   return (
-    <li className={item.bought ? "shopping-item bought" : "shopping-item"}>
+    <li className={row.bought ? "shopping-item bought" : "shopping-item"}>
       <label>
-        <input type="checkbox" checked={item.bought} onChange={onToggleBought} />
+        <input type="checkbox" checked={row.bought} onChange={onToggleBought} />
         <span className="item-body">
-          <span className="item-text">{item.text}</span>
-          {recipeName && <small>{recipeName}</small>}
+          <span className="item-text">{row.text}</span>
+          {recipeNames.length > 0 && <small>{recipeNames.join(" · ")}</small>}
         </span>
       </label>
-      <button type="button" className="secondary" aria-label={`עריכה: ${item.text}`} onClick={onEdit}>
+      <button type="button" className="secondary" aria-label={`עריכה: ${row.text}`} onClick={onEdit}>
         עריכה
       </button>
-      <button type="button" className="danger" aria-label={`מחיקה: ${item.text}`} onClick={onDelete}>
+      <button type="button" className="danger" aria-label={`מחיקה: ${row.text}`} onClick={onDelete}>
         מחיקה
       </button>
     </li>

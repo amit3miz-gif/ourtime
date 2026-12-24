@@ -5,8 +5,13 @@ import Modal from "../Modal";
 import type { Recipe } from "../RecipesPage";
 import EditItemForm from "./EditItemForm";
 import RecipeChecklist from "./RecipeChecklist";
+import RowParts from "./RowParts";
 import ShoppingItemRow from "./ShoppingItemRow";
-import type { ShoppingItem, ShoppingList } from "./types";
+import type { ShoppingItem, ShoppingList, ShoppingRow } from "./types";
+
+type Popup = { kind: "edit"; item: ShoppingItem } | { kind: "parts"; ids: string[] };
+
+const idsOf = (row: ShoppingRow) => row.items.map((item) => item.id);
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
@@ -15,10 +20,10 @@ async function getJson<T>(url: string): Promise<T> {
 }
 
 export default function ShoppingPage() {
-  const [list, setList] = useState<ShoppingList>({ recipeIds: [], items: [] });
+  const [list, setList] = useState<ShoppingList>({ recipeIds: [], rows: [] });
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [newText, setNewText] = useState("");
-  const [editing, setEditing] = useState<ShoppingItem | null>(null);
+  const [popup, setPopup] = useState<Popup | null>(null);
   const [error, setError] = useState("");
   const lastLoad = useRef(0);
 
@@ -84,18 +89,46 @@ export default function ShoppingPage() {
     if (!(await change("POST", "/items", { text }))) setNewText((current) => current || text);
   }
 
+  // Opens a popup, or closes the open one with null.
+  function show(next: Popup | null) {
+    setError("");
+    setPopup(next);
+  }
+
+  function editRow(row: ShoppingRow) {
+    show(row.items.length === 1 ? { kind: "edit", item: row.items[0] } : { kind: "parts", ids: idsOf(row) });
+  }
+
+  function deleteRow(row: ShoppingRow) {
+    const count = row.items.length;
+    if (count > 1 && !window.confirm(`למחוק את "${row.text}"? יימחקו כל ${count} הפריטים שבשורה.`)) return;
+    change("DELETE", "/items", { ids: idsOf(row) });
+  }
+
   function clearList() {
     if (!window.confirm("להתחיל רשימה חדשה? כל הפריטים יימחקו וסימוני המתכונים יבוטלו.")) return;
     change("DELETE", "");
   }
 
-  const bought = list.items.filter((item) => item.bought);
-  const sortedItems = [...list.items.filter((item) => !item.bought), ...bought];
-  const isEmpty = list.items.length === 0;
+  const recipeNameOf = (item: ShoppingItem) => recipes.find((recipe) => recipe.id === item.recipeId)?.name;
+  // Each recipe once, even if two of its ingredients are in the row.
+  const recipeNamesOf = (row: ShoppingRow) => [
+    ...new Set(row.items.map(recipeNameOf).filter((name) => name !== undefined)),
+  ];
+
+  const bought = list.rows.filter((row) => row.bought);
+  const sortedRows = [...list.rows.filter((row) => !row.bought), ...bought];
+  const isEmpty = list.rows.length === 0;
+  // Taken from the loaded list, so a deleted part leaves the open popup too.
+  const parts =
+    popup?.kind === "parts"
+      ? list.rows.flatMap((row) => row.items).filter((item) => popup.ids.includes(item.id))
+      : [];
+  const errorMessage = error && <p className="error">{error}</p>;
 
   return (
     <div className="shopping-page">
-      {error && <p className="error">{error}</p>}
+      {!popup && errorMessage}
 
       <section>
         <h2>מה מבשלים השבוע</h2>
@@ -120,17 +153,14 @@ export default function ShoppingPage() {
 
         {isEmpty && <p className="note">הרשימה ריקה.</p>}
         <ul className="shopping-list">
-          {sortedItems.map((item) => (
+          {sortedRows.map((row) => (
             <ShoppingItemRow
-              key={item.id}
-              item={item}
-              recipeName={recipes.find((recipe) => recipe.id === item.recipeId)?.name}
-              onToggleBought={() => change("PATCH", `/items/${item.id}`, { bought: !item.bought })}
-              onEdit={() => {
-                setError("");
-                setEditing(item);
-              }}
-              onDelete={() => change("DELETE", `/items/${item.id}`)}
+              key={row.items[0].id}
+              row={row}
+              recipeNames={recipeNamesOf(row)}
+              onToggleBought={() => change("PATCH", "/items", { ids: idsOf(row), bought: !row.bought })}
+              onEdit={() => editRow(row)}
+              onDelete={() => deleteRow(row)}
             />
           ))}
         </ul>
@@ -155,16 +185,27 @@ export default function ShoppingPage() {
         </div>
       </section>
 
-      {editing && (
-        <Modal title="עריכת פריט" onClose={() => setEditing(null)}>
+      {parts.length > 0 && (
+        <Modal title="הפריטים שבשורה" onClose={() => show(null)}>
+          {errorMessage}
+          <RowParts
+            items={parts}
+            recipeNameOf={recipeNameOf}
+            onEdit={(item) => show({ kind: "edit", item })}
+            onDelete={(item) => change("DELETE", `/items/${item.id}`)}
+          />
+        </Modal>
+      )}
+      {popup?.kind === "edit" && (
+        <Modal title="עריכת פריט" onClose={() => show(null)}>
           <EditItemForm
-            initialText={editing.text}
+            initialText={popup.item.text}
             onSave={async (text) => {
-              const message = await send("PATCH", `/items/${editing.id}`, { text });
-              if (message === null) setEditing(null);
+              const message = await send("PATCH", `/items/${popup.item.id}`, { text });
+              if (message === null) show(null);
               return message;
             }}
-            onCancel={() => setEditing(null)}
+            onCancel={() => show(null)}
           />
         </Modal>
       )}

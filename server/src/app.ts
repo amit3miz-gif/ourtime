@@ -1,6 +1,7 @@
 import cors from "cors";
 import express from "express";
 
+import { mergeItems } from "./ingredients.js";
 import { validateRecipe, type NewRecipe, type RecipeStore } from "./recipes.js";
 import {
   addDays,
@@ -13,7 +14,14 @@ import {
   type NewScheduleItem,
   type ScheduleStore,
 } from "./schedule.js";
-import { validateItemChange, validateNewItem, type ItemChange, type ShoppingStore } from "./shopping.js";
+import {
+  validateBoughtChange,
+  validateIds,
+  validateItemChange,
+  validateNewItem,
+  type ItemChange,
+  type ShoppingStore,
+} from "./shopping.js";
 
 // Keeps only the known fields of a validated body and trims the text.
 function toNewRecipe({ name, ingredients, prepTimeMinutes }: NewRecipe): NewRecipe {
@@ -150,7 +158,9 @@ export function createApp({ recipes, schedule, shopping }: Stores) {
   });
 
   app.get("/api/shopping", async (_req, res) => {
-    res.json(await shopping.get());
+    const list = await shopping.get();
+    // Items are saved one by one and merged only here, so unchecking a recipe removes just its part.
+    res.json({ ...list, rows: mergeItems(list.items) });
   });
 
   // Checks a recipe for this week and adds its ingredients to the list.
@@ -197,8 +207,37 @@ export function createApp({ recipes, schedule, shopping }: Stores) {
     res.json(item);
   });
 
+  // Marks all the items of a merged row.
+  app.patch("/api/shopping/items", async (req, res) => {
+    const error = validateBoughtChange(req.body);
+    if (error) {
+      res.status(400).json({ error });
+      return;
+    }
+    const { ids, bought } = req.body as { ids: string[]; bought: boolean };
+    if (!(await shopping.setBought(ids, bought))) {
+      res.status(404).json({ error: "shopping items not found" });
+      return;
+    }
+    res.status(204).end();
+  });
+
+  // Deletes all the items of a merged row.
+  app.delete("/api/shopping/items", async (req, res) => {
+    const error = validateIds(req.body);
+    if (error) {
+      res.status(400).json({ error });
+      return;
+    }
+    if (!(await shopping.removeItems(req.body.ids))) {
+      res.status(404).json({ error: "shopping items not found" });
+      return;
+    }
+    res.status(204).end();
+  });
+
   app.delete("/api/shopping/items/:id", async (req, res) => {
-    const removed = await shopping.removeItem(req.params.id);
+    const removed = await shopping.removeItems([req.params.id]);
     if (!removed) {
       res.status(404).json({ error: "shopping item not found" });
       return;

@@ -2,6 +2,7 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { createApp } from "../src/app.js";
+import type { ShoppingRow } from "../src/ingredients.js";
 import { createMemoryRecipeStore } from "../src/recipes.js";
 import { createMemoryScheduleStore } from "../src/schedule.js";
 import { createMemoryShoppingStore, type ShoppingItem, type ShoppingList } from "../src/shopping.js";
@@ -29,11 +30,19 @@ describe("shopping API", () => {
     return res.body;
   }
 
-  async function getList(): Promise<ShoppingList> {
+  async function getAll(): Promise<ShoppingList & { rows: ShoppingRow[] }> {
     const res = await request(app).get("/api/shopping");
     expect(res.status).toBe(200);
     return res.body;
   }
+
+  // The list as it is saved, without the merged rows.
+  async function getList(): Promise<ShoppingList> {
+    const { recipeIds, items } = await getAll();
+    return { recipeIds, items };
+  }
+
+  const rowTexts = async () => (await getAll()).rows.map((row) => row.text);
 
   const texts = async () => (await getList()).items.map((item) => item.text);
   const check = (id: string) => request(app).put(`/api/shopping/recipes/${id}`);
@@ -66,7 +75,7 @@ describe("shopping API", () => {
     expect(list.items).toHaveLength(1);
   });
 
-  it("does not merge the same ingredient from two recipes", async () => {
+  it("saves the same ingredient of two recipes as two items", async () => {
     await check(await addRecipe("שקשוקה", ["ביצים"]));
     await check(await addRecipe("חביתה", ["ביצים"]));
     expect(await texts()).toEqual(["ביצים", "ביצים"]);
@@ -149,6 +158,77 @@ describe("shopping API", () => {
     expect(res.body).toEqual({ recipeIds: [], items: [] });
     await check(id);
     expect(await texts()).toEqual(["מלפפון"]);
+  });
+
+  it("shows merged rows, and unchecking a recipe takes away only its part", async () => {
+    const first = await addRecipe("שקשוקה", ["4 ביצים", "מלח"]);
+    const second = await addRecipe("חביתה", ["2 ביצים"]);
+    await check(first);
+    await check(second);
+    await addItem("ביצים");
+
+    const { rows, items } = await getAll();
+    expect(rows.map((row) => row.text)).toEqual(["ביצים: 6 + ללא כמות", "מלח"]);
+    expect(rows[0].items).toEqual([items[0], items[2], items[3]]);
+    expect(rows[0].items.map((item) => item.recipeId)).toEqual([first, second, undefined]);
+
+    await uncheck(first);
+    expect(await rowTexts()).toEqual(["ביצים: 2 + ללא כמות"]);
+  });
+
+  it("marks all the items of a merged row, and only them", async () => {
+    const eggs = [(await addItem("4 ביצים")).id, (await addItem("2 ביצים")).id];
+    await addItem("חלב");
+    const mark = (bought: boolean) => request(app).patch("/api/shopping/items").send({ ids: eggs, bought });
+
+    expect((await mark(true)).status).toBe(204);
+    expect((await getAll()).rows.map(({ text, bought }) => [text, bought])).toEqual([
+      ["6 ביצים", true],
+      ["חלב", false],
+    ]);
+
+    // A new part is still needed, so it does not join the bought row.
+    await addItem("3 ביצים");
+    expect(await rowTexts()).toEqual(["6 ביצים", "חלב", "3 ביצים"]);
+
+    expect((await mark(false)).status).toBe(204);
+    expect(await rowTexts()).toEqual(["9 ביצים", "חלב"]);
+  });
+
+  it("deletes all the items of a merged row, and skips ids that are gone", async () => {
+    const eggs = [(await addItem("4 ביצים")).id, (await addItem("2 ביצים")).id];
+    await addItem("חלב");
+    const res = await request(app)
+      .delete("/api/shopping/items")
+      .send({ ids: [...eggs, "gone"] });
+    expect(res.status).toBe(204);
+    expect(await texts()).toEqual(["חלב"]);
+  });
+
+  it("returns 404 when none of the ids exist", async () => {
+    await addItem("חלב");
+    const ids = ["99", "abc"];
+    expect((await request(app).patch("/api/shopping/items").send({ ids, bought: true })).status).toBe(404);
+    expect((await request(app).delete("/api/shopping/items").send({ ids })).status).toBe(404);
+    expect((await getList()).items[0].bought).toBe(false);
+  });
+
+  it.each([{}, { ids: [], bought: true }, { ids: "1", bought: true }, { ids: [1], bought: true }])(
+    "refuses the ids in %j",
+    async (body) => {
+      await addItem("חלב");
+      expect((await request(app).patch("/api/shopping/items").send(body)).status).toBe(400);
+      expect((await request(app).delete("/api/shopping/items").send(body)).status).toBe(400);
+      expect(await texts()).toEqual(["חלב"]);
+    },
+  );
+
+  it("refuses to mark items without true or false", async () => {
+    const { id } = await addItem("חלב");
+    const res = await request(app)
+      .patch("/api/shopping/items")
+      .send({ ids: [id], bought: "yes" });
+    expect(res.status).toBe(400);
   });
 
   it.each([{}, { text: " " }, { text: 5 }])("refuses a new item %j", async (body) => {

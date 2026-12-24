@@ -31,6 +31,11 @@ function newItem(text: string, recipeId?: string): ItemDoc {
   return { _id: new mongoose.Types.ObjectId(), text, bought: false, recipeId };
 }
 
+// Ids that MongoDB cannot convert belong to no item, so they are skipped.
+function toObjectIds(ids: string[]) {
+  return ids.filter((id) => mongoose.isObjectIdOrHexString(id)).map((id) => new mongoose.Types.ObjectId(id));
+}
+
 async function getList(): Promise<ShoppingList> {
   const doc = await ListModel.findOne(CURRENT).lean();
   return { recipeIds: [...(doc?.recipeIds ?? [])], items: (doc?.items ?? []).map(toItem) };
@@ -80,11 +85,20 @@ export function createMongoShoppingStore(): ShoppingStore {
       const item = doc?.items.find((other) => other._id.toString() === id);
       return item ? toItem(item) : null;
     },
-    async removeItem(id) {
-      if (!mongoose.isValidObjectId(id)) return false;
+    async setBought(ids, bought) {
+      const matching = { $in: toObjectIds(ids) };
       const result = await ListModel.updateOne(
-        { ...CURRENT, "items._id": id },
-        { $pull: { items: { _id: id } } },
+        { ...CURRENT, "items._id": matching },
+        { $set: { "items.$[item].bought": bought } },
+        { arrayFilters: [{ "item._id": matching }] },
+      );
+      return result.matchedCount === 1;
+    },
+    async removeItems(ids) {
+      const matching = { $in: toObjectIds(ids) };
+      const result = await ListModel.updateOne(
+        { ...CURRENT, "items._id": matching },
+        { $pull: { items: { _id: matching } } },
       );
       return result.matchedCount === 1;
     },
