@@ -1,15 +1,23 @@
 import { useEffect, useState } from "react";
 
+import { allCategories, filterByCategory, groupByCategory, usedCategories } from "./categories";
+import CategoryFilter from "./CategoryFilter";
+import CategoryTags from "./CategoryTags";
 import { NO_SERVER } from "./messages";
 import Modal from "./Modal";
 import RecipeForm from "./RecipeForm";
+import RecipeList from "./RecipeList";
 
 export type Recipe = {
   id: string;
   name: string;
   ingredients: string[];
   prepTimeMinutes?: number;
+  categories: string[];
 };
+
+const VIEWS = { list: "רשימה", categories: "לפי קטגוריות" } as const;
+type View = keyof typeof VIEWS;
 
 type Popup = { kind: "details"; recipe: Recipe } | { kind: "form"; editing: Recipe | null };
 
@@ -17,6 +25,11 @@ export default function RecipesPage() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [error, setError] = useState("");
   const [popup, setPopup] = useState<Popup | null>(null);
+  // The page stays mounted, so the view is remembered when the tab changes.
+  const [view, setView] = useState<View>("list");
+  const [chosenCategory, setChosenCategory] = useState<string | null>(null);
+  // Back to all the recipes when the last one in the chosen category is gone.
+  const category = usedCategories(recipes).find((used) => used === chosenCategory) ?? null;
 
   useEffect(() => {
     fetch("/api/recipes")
@@ -30,6 +43,8 @@ export default function RecipesPage() {
     setError("");
     setPopup(next);
   }
+
+  const openDetails = (recipe: Recipe) => show({ kind: "details", recipe });
 
   async function saveRecipe(editing: Recipe | null, fields: Omit<Recipe, "id">): Promise<string | null> {
     try {
@@ -45,6 +60,8 @@ export default function RecipesPage() {
       setRecipes((current) =>
         editing ? current.map((recipe) => (recipe.id === saved.id ? saved : recipe)) : [...current, saved],
       );
+      // Otherwise a new recipe could be hidden by the filter, as if it was not saved.
+      if (!editing && category !== null && !saved.categories.includes(category)) setChosenCategory(null);
       show(null);
       return null;
     } catch {
@@ -71,28 +88,37 @@ export default function RecipesPage() {
 
   return (
     <div className="recipes-page">
-      <button type="button" onClick={() => show({ kind: "form", editing: null })}>
-        + מתכון חדש
-      </button>
+      <div className="recipes-toolbar">
+        <button type="button" onClick={() => show({ kind: "form", editing: null })}>
+          + מתכון חדש
+        </button>
+        <div className="view-toggle" role="group" aria-label="תצוגה">
+          {(Object.keys(VIEWS) as View[]).map((option) => (
+            <button key={option} type="button" aria-pressed={option === view} onClick={() => setView(option)}>
+              {VIEWS[option]}
+            </button>
+          ))}
+        </div>
+      </div>
       {error && !popup && <p className="error">{error}</p>}
 
-      <ul className="recipes">
-        {recipes.map((recipe) => (
-          <li key={recipe.id} onClick={() => show({ kind: "details", recipe })}>
-            <h2>
-              {/* A real button for the keyboard; its click reaches the <li>. */}
-              <button type="button" className="link">
-                {recipe.name}
-              </button>
-            </h2>
-            {recipe.prepTimeMinutes !== undefined && <p>זמן הכנה: {recipe.prepTimeMinutes} דק׳</p>}
-            <p>{recipe.ingredients.join(" · ")}</p>
-          </li>
-        ))}
-      </ul>
+      {view === "list" ? (
+        <>
+          <CategoryFilter recipes={recipes} selected={category} onSelect={setChosenCategory} />
+          <RecipeList recipes={filterByCategory(recipes, category)} onOpen={openDetails} />
+        </>
+      ) : (
+        groupByCategory(recipes).map((group) => (
+          <section key={group.category ?? ""}>
+            <h2 className="category-title">{group.category ?? "ללא קטגוריה"}</h2>
+            <RecipeList recipes={group.recipes} onOpen={openDetails} />
+          </section>
+        ))
+      )}
 
       {popup?.kind === "details" && (
         <Modal title={popup.recipe.name} onClose={() => show(null)}>
+          <CategoryTags categories={popup.recipe.categories} />
           {popup.recipe.prepTimeMinutes !== undefined && <p>זמן הכנה: {popup.recipe.prepTimeMinutes} דק׳</p>}
           <h3>מצרכים</h3>
           <ul>
@@ -115,6 +141,7 @@ export default function RecipesPage() {
         <Modal title={popup.editing ? "עריכת מתכון" : "מתכון חדש"} onClose={() => show(null)}>
           <RecipeForm
             editing={popup.editing}
+            categoryOptions={allCategories(recipes)}
             onSave={(fields) => saveRecipe(popup.editing, fields)}
             onCancel={() => show(null)}
           />

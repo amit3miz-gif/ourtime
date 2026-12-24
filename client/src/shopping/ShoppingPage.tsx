@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { filterByCategory, usedCategories } from "../categories";
+import CategoryFilter from "../CategoryFilter";
 import { NO_SERVER } from "../messages";
 import Modal from "../Modal";
 import type { Recipe } from "../RecipesPage";
@@ -22,6 +24,7 @@ async function getJson<T>(url: string): Promise<T> {
 export default function ShoppingPage() {
   const [list, setList] = useState<ShoppingList>({ recipeIds: [], rows: [] });
   const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [chosenCategory, setChosenCategory] = useState<string | null>(null);
   const [newText, setNewText] = useState("");
   const [popup, setPopup] = useState<Popup | null>(null);
   const [error, setError] = useState("");
@@ -110,6 +113,8 @@ export default function ShoppingPage() {
     change("DELETE", "");
   }
 
+  // Only changes which recipes are shown; a hidden recipe stays checked.
+  const category = usedCategories(recipes).find((used) => used === chosenCategory) ?? null;
   const recipeNameOf = (item: ShoppingItem) => recipes.find((recipe) => recipe.id === item.recipeId)?.name;
   // Each recipe once, even if two of its ingredients are in the row.
   const recipeNamesOf = (row: ShoppingRow) => [
@@ -132,8 +137,9 @@ export default function ShoppingPage() {
 
       <section>
         <h2>מה מבשלים השבוע</h2>
+        <CategoryFilter recipes={recipes} selected={category} onSelect={setChosenCategory} />
         <RecipeChecklist
-          recipes={recipes}
+          recipes={filterByCategory(recipes, category)}
           checkedIds={list.recipeIds}
           onToggle={(recipe, checked) => change(checked ? "PUT" : "DELETE", `/recipes/${recipe.id}`)}
         />

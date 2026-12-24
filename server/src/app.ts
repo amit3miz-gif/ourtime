@@ -2,7 +2,7 @@ import cors from "cors";
 import express from "express";
 
 import { mergeItems } from "./ingredients.js";
-import { validateRecipe, type NewRecipe, type RecipeStore } from "./recipes.js";
+import { cleanCategories, validateRecipe, type NewRecipe, type RecipeStore } from "./recipes.js";
 import {
   addDays,
   expandWeek,
@@ -24,11 +24,13 @@ import {
 } from "./shopping.js";
 
 // Keeps only the known fields of a validated body and trims the text.
-function toNewRecipe({ name, ingredients, prepTimeMinutes }: NewRecipe): NewRecipe {
+function toNewRecipe(body: Omit<NewRecipe, "categories"> & { categories?: string[] }): NewRecipe {
+  const { name, ingredients, prepTimeMinutes, categories = [] } = body;
   return {
     name: name.trim(),
     ingredients: ingredients.map((item) => item.trim()),
     prepTimeMinutes,
+    categories: cleanCategories(categories),
   };
 }
 
