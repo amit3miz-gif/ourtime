@@ -4,11 +4,13 @@ type Recipe = {
   id: number;
   name: string;
   ingredients: string[];
+  prepTimeMinutes?: number;
 };
 
 export default function App() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [name, setName] = useState("");
+  const [prepTime, setPrepTime] = useState("");
   const [ingredientsText, setIngredientsText] = useState("");
   const [error, setError] = useState("");
 
@@ -27,11 +29,13 @@ export default function App() {
       .split("\n")
       .map((line) => line.trim())
       .filter(Boolean);
+    // Prep time is optional: JSON.stringify leaves out undefined fields.
+    const prepTimeMinutes = prepTime === "" ? undefined : Number(prepTime);
 
     const res = await fetch("/api/recipes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, ingredients }),
+      body: JSON.stringify({ name, ingredients, prepTimeMinutes }),
     });
     if (!res.ok) {
       setError("צריך שם למתכון ולפחות מצרך אחד.");
@@ -40,6 +44,7 @@ export default function App() {
     const recipe: Recipe = await res.json();
     setRecipes((current) => [...current, recipe]);
     setName("");
+    setPrepTime("");
     setIngredientsText("");
   }
 
@@ -49,6 +54,15 @@ export default function App() {
 
       <form onSubmit={addRecipe}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="שם המתכון" />
+        <input
+          type="number"
+          min={1}
+          step={1}
+          value={prepTime}
+          onChange={(e) => setPrepTime(e.target.value)}
+          placeholder="זמן הכנה בדקות (לא חובה)"
+          aria-label="זמן הכנה בדקות"
+        />
         <textarea
           value={ingredientsText}
           onChange={(e) => setIngredientsText(e.target.value)}
@@ -63,6 +77,7 @@ export default function App() {
         {recipes.map((recipe) => (
           <li key={recipe.id}>
             <h2>{recipe.name}</h2>
+            {recipe.prepTimeMinutes !== undefined && <p>זמן הכנה: {recipe.prepTimeMinutes} דק׳</p>}
             <p>{recipe.ingredients.join(" · ")}</p>
           </li>
         ))}

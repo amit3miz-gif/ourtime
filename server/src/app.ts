@@ -21,10 +21,11 @@ export function createApp() {
       res.status(400).json({ error });
       return;
     }
-    const { name, ingredients } = req.body as NewRecipe;
+    const { name, ingredients, prepTimeMinutes } = req.body as NewRecipe;
     const recipe = store.add({
       name: name.trim(),
       ingredients: ingredients.map((item) => item.trim()),
+      prepTimeMinutes,
     });
     res.status(201).json(recipe);
   });
