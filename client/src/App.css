@@ -9,7 +9,8 @@ main {
   margin: 0 auto;
   padding: 24px 16px;
 }
-.recipes-page {
+.recipes-page,
+.shopping-page {
   max-width: 640px;
   margin: 0 auto;
 }
@@ -56,6 +57,10 @@ button.secondary {
 button.danger {
   background: transparent;
   color: #b00020;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .actions {
   display: flex;
@@ -200,6 +205,87 @@ button.link {
 .note {
   margin: 0;
   color: #555;
+}
+.shopping-page h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+.shopping-page section {
+  margin-bottom: 24px;
+}
+.recipe-checklist,
+.shopping-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.recipe-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.recipe-checklist label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: white;
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.recipe-checklist input,
+.shopping-item input {
+  margin: 0;
+  flex-shrink: 0;
+}
+.add-item {
+  flex-direction: row;
+}
+.add-item input {
+  flex: 1;
+  min-width: 0;
+}
+.shopping-list {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+.shopping-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: white;
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+.shopping-item label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.item-body {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shopping-item small {
+  color: #666;
+}
+.shopping-item button {
+  padding: 4px 8px;
+  font-size: 0.8rem;
+}
+.row-parts .shopping-item {
+  background: #f7f5f2;
+}
+.shopping-item.bought .item-text {
+  text-decoration: line-through;
+  color: #666;
 }
 .modal {
   width: min(480px, calc(100vw - 32px));

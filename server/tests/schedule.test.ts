@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { createMemoryRecipeStore } from "../src/recipes.js";
 import { createMemoryScheduleStore } from "../src/schedule.js";
+import { createMemoryShoppingStore } from "../src/shopping.js";
 
 // 2026-12-20 is a Sunday, so this week ends on Saturday 2026-12-26.
 const WEEK = "2026-12-20";
@@ -15,7 +16,11 @@ describe("schedule API", () => {
   let app: ReturnType<typeof createApp>;
 
   beforeEach(() => {
-    app = createApp({ recipes: createMemoryRecipeStore(), schedule: createMemoryScheduleStore() });
+    app = createApp({
+      recipes: createMemoryRecipeStore(),
+      schedule: createMemoryScheduleStore(),
+      shopping: createMemoryShoppingStore(),
+    });
   });
 
   async function add(fields: object = {}): Promise<string> {

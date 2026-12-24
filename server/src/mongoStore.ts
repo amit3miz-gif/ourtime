@@ -31,11 +31,16 @@ export function createMongoRecipeStore(): RecipeStore {
       const docs = await RecipeModel.find().sort({ _id: 1 }).lean();
       return docs.map(toRecipe);
     },
+    async get(id) {
+      // Mongoose throws on an id it cannot convert; for us it is just a missing recipe.
+      if (!mongoose.isValidObjectId(id)) return null;
+      const doc = await RecipeModel.findById(id).lean();
+      return doc && toRecipe(doc);
+    },
     async add(input) {
       return toRecipe(await RecipeModel.create(input));
     },
     async update(id, input) {
-      // Mongoose throws on an id it cannot convert; for us it is just a missing recipe.
       if (!mongoose.isValidObjectId(id)) return null;
       const doc = await RecipeModel.findOneAndReplace({ _id: id }, input, { returnDocument: "after" }).lean();
       return doc && toRecipe(doc);

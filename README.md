@@ -8,13 +8,14 @@ Built with React, Express, MongoDB and TypeScript, step by step with AI coding t
 
 - **Weekly schedule:** a Sunday to Saturday board of events and tasks, each assigned to one person or both. Items can repeat daily or weekly, and a repeating task is marked as done separately for each day.
 - **Recipes:** add, edit and delete recipes with ingredients and an optional prep time.
+- **Shopping list:** check the recipes you plan to cook this week and their ingredients are added to one shared list, next to items added by hand. Items with the same name are shown as one row with the amounts added up, and bought items move to the bottom.
 - **Storage:** everything is saved in MongoDB.
 
 There are no user accounts yet, so run it only on a network you trust.
 
 ## Run it
 
-You need Node.js 20.19 or newer and a MongoDB database, local or hosted.
+You need Node.js 22.12 or newer (22 or 24 LTS) and a MongoDB database, local or hosted.
 
 ```bash
 npm install                              # once
@@ -30,7 +31,7 @@ Run the server tests with `npm test`. They use in-memory storage, so they don't 
 - [x] 1: Recipes
 - [x] 2: MongoDB, with edit and delete
 - [x] 3: Weekly schedule
-- [ ] 4: Weekly cooking and shopping list
+- [x] 4: Weekly cooking and shopping list
 - [ ] 5: AI that merges and sorts the shopping list
 - [ ] 6: Users and a shared home
 - [ ] 7: Google Calendar sync
