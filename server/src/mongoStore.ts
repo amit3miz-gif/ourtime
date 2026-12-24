@@ -7,6 +7,7 @@ const recipeSchema = new mongoose.Schema<NewRecipe>(
     name: { type: String, required: true },
     ingredients: { type: [String], required: true },
     prepTimeMinutes: Number,
+    categories: [String],
   },
   { versionKey: false },
 );
@@ -15,11 +16,14 @@ const RecipeModel = mongoose.model("Recipe", recipeSchema);
 
 // The rest of the app knows only "id", so MongoDB's _id stays inside this file.
 function toRecipe(doc: NewRecipe & { _id: mongoose.Types.ObjectId }): Recipe {
+  // Recipes saved before there were categories do not have the field.
+  const categories: string[] | undefined = doc.categories;
   return {
     id: doc._id.toString(),
     name: doc.name,
     ingredients: [...doc.ingredients],
     prepTimeMinutes: doc.prepTimeMinutes,
+    categories: [...(categories ?? [])],
   };
 }
 

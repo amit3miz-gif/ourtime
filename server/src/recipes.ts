@@ -3,6 +3,7 @@ export type Recipe = {
   name: string;
   ingredients: string[];
   prepTimeMinutes?: number;
+  categories: string[];
 };
 
 export type NewRecipe = Omit<Recipe, "id">;
@@ -52,10 +53,24 @@ export function createMemoryRecipeStore(): RecipeStore {
   };
 }
 
+const MAX_CATEGORY_LENGTH = 30;
+
+const cleanCategory = (category: string) => category.trim().replace(/\s+/g, " ");
+
+// Removes extra spaces and repeated categories.
+export function cleanCategories(categories: string[]): string[] {
+  const byKey = new Map<string, string>();
+  for (const category of categories.map(cleanCategory)) {
+    const key = category.toLowerCase();
+    if (!byKey.has(key)) byKey.set(key, category);
+  }
+  return [...byKey.values()];
+}
+
 // Returns an error message, or null when the input is a valid recipe.
 export function validateRecipe(body: unknown): string | null {
   if (typeof body !== "object" || body === null) return "Body must be a JSON object";
-  const { name, ingredients, prepTimeMinutes } = body as Record<string, unknown>;
+  const { name, ingredients, prepTimeMinutes, categories } = body as Record<string, unknown>;
   if (typeof name !== "string" || name.trim() === "") return "name is required";
   if (!Array.isArray(ingredients) || ingredients.length === 0) return "ingredients must be a non-empty list";
   if (!ingredients.every((item) => typeof item === "string" && item.trim() !== "")) {
@@ -64,6 +79,16 @@ export function validateRecipe(body: unknown): string | null {
   // Prep time is optional, but when it is sent it must make sense.
   if (prepTimeMinutes !== undefined && (!Number.isInteger(prepTimeMinutes) || (prepTimeMinutes as number) < 1)) {
     return "prepTimeMinutes must be a whole number of at least 1";
+  }
+  // Categories are optional too.
+  if (categories !== undefined) {
+    if (!Array.isArray(categories)) return "categories must be a list";
+    if (!categories.every((item) => typeof item === "string" && item.trim() !== "")) {
+      return "every one of the categories must be a non-empty string";
+    }
+    if (categories.some((item) => cleanCategory(item).length > MAX_CATEGORY_LENGTH)) {
+      return `categories can be up to ${MAX_CATEGORY_LENGTH} characters long`;
+    }
   }
   return null;
 }

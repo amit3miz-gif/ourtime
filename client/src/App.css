@@ -206,6 +206,74 @@ button.link {
   margin: 0;
   color: #555;
 }
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #e8e4de;
+  color: #222;
+  font-size: 0.9rem;
+}
+.chip[aria-pressed="true"] {
+  background: #2f6f4f;
+  color: white;
+}
+.tag {
+  border: 1px solid #c9d8cf;
+  background: #eef4f0;
+  color: #24563d;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 0.8rem;
+}
+.recipes-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.view-toggle {
+  display: flex;
+  background: #e8e4de;
+  border-radius: 8px;
+  padding: 3px;
+}
+.view-toggle button {
+  background: transparent;
+  color: #222;
+  padding: 7px 12px;
+}
+.view-toggle button[aria-pressed="true"] {
+  background: white;
+  color: #2f6f4f;
+  font-weight: 600;
+}
+.category-title {
+  margin: 24px 0 0;
+  font-size: 1.2rem;
+}
+.category-title + .recipes {
+  margin-top: 8px;
+}
+.category-picker {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.category-picker legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+.shopping-page .chips {
+  margin-bottom: 12px;
+}
 .shopping-page h2 {
   margin: 0 0 8px;
   font-size: 1.1rem;
@@ -239,7 +307,9 @@ button.link {
   flex-shrink: 0;
 }
 .add-item {
+  display: flex;
   flex-direction: row;
+  gap: 8px;
 }
 .add-item input {
   flex: 1;
