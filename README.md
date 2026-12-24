@@ -8,6 +8,7 @@ Built with React, Node.js and TypeScript, step by step with AI coding tools, wit
 
 ```bash
 npm install            # once, installs both parts
+cp -n server/.env.example server/.env   # once, then set MONGODB_URI in server/.env
 npm test               # runs the server tests
 npm run dev:server     # terminal 1: API on http://localhost:3001
 npm run dev:client     # terminal 2: the site on http://localhost:5173

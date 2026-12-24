@@ -29,6 +29,24 @@ button {
   border: none;
   cursor: pointer;
 }
+button.secondary {
+  background: #e8e4de;
+  color: #222;
+}
+button.danger {
+  background: transparent;
+  color: #b00020;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+}
+form .actions button[type="submit"] {
+  flex: 1;
+}
+.recipes .actions button {
+  padding: 6px 12px;
+}
 .error {
   color: #b00020;
 }
